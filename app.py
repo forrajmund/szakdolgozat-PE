@@ -10,15 +10,12 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
-
 if 'megnyitva' not in st.session_state:
     st.session_state['megnyitva'] = False
-
 if not st.session_state['megnyitva']:
     st.markdown("<h1 style='text-align: center;'>🏛️ Algoritmikus Kereskedési és Backtesting Keretrendszer</h1>", unsafe_allow_html=True)
     st.markdown("<h3 style='text-align: center;'>👋 Üdvözöllek a Szimulációs Weboldalamon!</h3>", unsafe_allow_html=True)
     st.markdown("<h5 style='text-align: center; color: gray;'>Szakdolgozati demonstrációs szoftver | ICT koncepciók validálása</h5>", unsafe_allow_html=True)
-
     st.divider()
     st.markdown("""
     ### 📌 Miről szól ez a weboldal?
@@ -43,7 +40,6 @@ if not st.session_state['megnyitva']:
     A MÚLTBELI TELJESÍTMÉNY NEM GARANCIA A JÖVŐBELI EREDMÉNYEKRE. A TŐZSDEI HATÁRIDŐS (FUTURES) KERESKEDÉS KIFEJEZETTEN KOCKÁZATOS, ÉS A BEFEKTETETT TŐKE TELJES ELVESZTÉSÉVEL IS JÁRHAT. MINDENKI KIZÁRÓLAG A SAJÁT FELELŐSSÉGÉRE, A SAJÁT TŐKÉJÉT KOCKÁZTATVA HOZ BEFEKTETÉSI DÖNTÉSEKET.
     """)
     st.markdown("<br>", unsafe_allow_html=True)
-
     o1, o2, o3 = st.columns([1, 2, 1])
     with o2:
         if st.button("Tudomásul vettem / Tovább a szimulációhoz", use_container_width=True, type="primary"):
@@ -51,11 +47,9 @@ if not st.session_state['megnyitva']:
             st.rerun()
     st.stop()
 
-
 class ICTStrategia:
     def __init__(self, adatok):
         self.adatok = adatok.copy()
-
     def jelzesek_generalasa(self):
         self.adatok['jelzes'] = 0
         vetel_feltetel = (
@@ -72,14 +66,12 @@ class ICTStrategia:
         self.adatok.loc[eladas_feltetel, 'jelzes'] = -1
         return self.adatok
 
-
 class Portfolio:
     def __init__(self, adatok, kezdotoke, szorzo, jutalek):
         self.adatok = adatok.copy()
         self.kezdotoke = kezdotoke
         self.szorzo = szorzo
         self.jutalek = jutalek
-
     def szimulacio_futtatasa(self):
         self.adatok['pozicio'] = self.adatok['jelzes'].shift(1).fillna(0)
         self.adatok['ar_valtozas'] = self.adatok['Close'] - self.adatok['Close'].shift(1)
@@ -91,6 +83,7 @@ class Portfolio:
         return self.adatok
 
 
+
 @st.cache_data(show_spinner=False)
 def adatok_betoltese(eszkoz):
     adat = yf.download(eszkoz, interval="1h", period="1y")
@@ -99,13 +92,11 @@ def adatok_betoltese(eszkoz):
     if adat.index.tz is not None:
         adat.index = adat.index.tz_localize(None)
     adat.dropna(inplace=True)
-
     adat['tipikus_ar'] = (adat['High'] + adat['Low'] + adat['Close']) / 3
     napi_csoportok = adat.groupby(adat.index.date)
     adat['napi_vol'] = napi_csoportok['Volume'].cumsum()
     adat['napi_vol_ar'] = (adat['tipikus_ar'] * adat['Volume']).groupby(adat.index.date).cumsum()
     adat['vwap'] = adat['napi_vol_ar'] / adat['napi_vol']
-
     azsiai_idoszak = adat.between_time('00:00', '08:00')
     napi_azsiai_max = azsiai_idoszak.groupby(azsiai_idoszak.index.date)['High'].max()
     napi_azsiai_min = azsiai_idoszak.groupby(azsiai_idoszak.index.date)['Low'].min()
@@ -113,7 +104,6 @@ def adatok_betoltese(eszkoz):
     adat['azsiai_max'] = adat['azsiai_max'].map(napi_azsiai_max)
     adat['azsiai_min'] = adat.index.date
     adat['azsiai_min'] = adat['azsiai_min'].map(napi_azsiai_min)
-
     ablak = 5
     adat['lokalis_max'] = adat['High'].rolling(window=ablak).max().shift(1)
     adat['lokalis_min'] = adat['Low'].rolling(window=ablak).min().shift(1)
@@ -124,6 +114,8 @@ def adatok_betoltese(eszkoz):
     return adat
 
 
+
+
 cim_oszlop, szotar_oszlop = st.columns([5, 1])
 with cim_oszlop:
     st.title("🏛️ Algoritmikus Kereskedési és Backtesting Keretrendszer")
@@ -131,7 +123,6 @@ with cim_oszlop:
 
 szotar_hely = szotar_oszlop.empty()
 st.divider()
-
 st.sidebar.header("⚙️ Szimulációs Paraméterek")
 st.sidebar.text_input("Kereskedett Eszköz", value="Micro Nasdaq-100 (Tőzsdei Index)", disabled=True)
 eszkoz = "MNQ=F"
@@ -154,18 +145,15 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
             jutalek=jutalek_oldalankent
         )
         eredmenyek = portfolio.szimulacio_futtatasa()
-
         eredmenyek['kotes_szam'] = eredmenyek['kotes_tortent'].cumsum()
         aktiv_kotesek = eredmenyek[eredmenyek['pozicio'] != 0]
         kotes_eredmenyek = aktiv_kotesek.groupby('kotes_szam')['eredmeny'].sum()
         osszes_kotes = len(kotes_eredmenyek)
         nyero_kotesek = (kotes_eredmenyek > 0).sum()
         nyeresi_arany = (nyero_kotesek / osszes_kotes * 100) if osszes_kotes > 0 else 0
-
         vegso_egyenleg = eredmenyek['egyenleg'].iloc[-1]
         netto_profit = vegso_egyenleg - kezdotoke
         hozam = (netto_profit / kezdotoke) * 100
-
         with szotar_hely:
             with st.popover("📖 Fogalomtár"):
                 st.markdown("""
@@ -202,11 +190,9 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
         eddigi_csucs = eredmenyek['egyenleg'].cummax()
         visszaeses = (eredmenyek['egyenleg'] - eddigi_csucs) / eddigi_csucs
         max_visszaeses = visszaeses.min() * 100
-
         napi_egyenleg = eredmenyek['egyenleg'].resample('D').last().dropna()
         napi_hozam = napi_egyenleg.pct_change().dropna()
         sharpe_rata = (napi_hozam.mean() / napi_hozam.std()) * np.sqrt(252) if len(napi_hozam) > 1 else 0
-
         m1, m2, m3, m4, m5 = st.columns(5)
         m1.metric("Záró Egyenleg", f"${vegso_egyenleg:,.2f}", f"{hozam:.2f}% Hozam")
         m2.metric("Nettó Profit", f"${netto_profit:,.2f}")
@@ -214,7 +200,6 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
         m4.metric("Max Drawdown", f"{max_visszaeses:.2f}%")
         m5.metric("Sharpe-ráta", f"{sharpe_rata:.2f}")
         st.divider()
-
         ful1, ful2, ful3, ful4, ful5 = st.tabs([
             "📊 Grafikonok és Árfolyam",
             "📉 Visszaesés (Drawdown)",
@@ -222,7 +207,6 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
             "📖 Módszertan",
             "🔴 Élő Piaci Szignál"
         ])
-
         with ful1:
             st.subheader("Interaktív Árfolyam grafikon")
             abra = go.Figure()
@@ -236,21 +220,18 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
                 increasing_line_color='#089981',
                 decreasing_line_color='#f23645'
             ))
-
             veteli_jelek = eredmenyek[eredmenyek['jelzes'] == 1]
             abra.add_trace(go.Scatter(
                 x=veteli_jelek.index, y=veteli_jelek['Low'] - 20,
                 mode='markers', marker=dict(symbol='triangle-up', color='lightgreen', size=12, line=dict(color='black', width=1)),
                 name='Vétel (Long)'
             ))
-
             eladasi_jelek = eredmenyek[eredmenyek['jelzes'] == -1]
             abra.add_trace(go.Scatter(
                 x=eladasi_jelek.index, y=eladasi_jelek['High'] + 20,
                 mode='markers', marker=dict(symbol='triangle-down', color='red', size=12, line=dict(color='black', width=1)),
                 name='Eladás (Short)'
             ))
-
             abra.update_layout(
                 height=700,
                 xaxis_rangeslider_visible=False,
@@ -280,6 +261,9 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
             )
             st.plotly_chart(abra, use_container_width=True)
 
+
+
+
         with ful2:
             st.subheader("Tőkevisszaesés (Underwater Curve)")
             visszaeses_abra = go.Figure()
@@ -293,7 +277,6 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
             ))
             visszaeses_abra.update_layout(height=400, template="plotly_dark", yaxis_title="Visszaesés (%)")
             st.plotly_chart(visszaeses_abra, use_container_width=True)
-
         with ful3:
             st.subheader("Végrehajtott Tranzakciók (Kereskedési Napló)")
             kotesek = []
@@ -301,7 +284,6 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
             belepesi_ar = 0.0
             pozicio_irany = 0
             vegrehajtott = eredmenyek[eredmenyek['kotes_tortent'] == True]
-
             for ido, sor in vegrehajtott.iterrows():
                 akt_poz = sor['pozicio']
                 if pozicio_irany != 0 and akt_poz != pozicio_irany:
@@ -322,11 +304,9 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
                     pozicio_irany = akt_poz
                     belepesi_ido = ido
                     belepesi_ar = sor['Open']
-
             kotes_tabla = pd.DataFrame(kotesek)
             if not kotes_tabla.empty:
                 st.write(f"**Összes lezárt kötés:** {len(kotes_tabla)} db")
-
                 def szinezes(ertek):
                     if isinstance(ertek, (int, float)):
                         return 'color: #00fa9a;' if ertek > 0 else ('color: #ff4b4b;' if ertek < 0 else '')
@@ -335,7 +315,6 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
                     if ertek == 'Short':
                         return 'color: #ff4b4b;'
                     return ''
-
                 formazott = kotes_tabla.style.format({
                     'Entry Price': '${:.2f}',
                     'Exit Price': '${:.2f}',
@@ -344,6 +323,8 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
                 st.dataframe(formazott, use_container_width=True, hide_index=True)
             else:
                 st.info("Nincs megjeleníthető lezárt tranzakció.")
+
+
 
         with ful4:
             st.subheader("Az alkalmazott ICT / SMC Stratégia Logikája és Architektúrája")
@@ -355,7 +336,6 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
             st.divider()
             st.markdown("### 🔍 A Belépési Szignál Felépítése (Lépésről Lépésre)")
             st.markdown("Az algoritmus egy szigorú, 3 lépcsős feltételrendszert vizsgál. Az alábbiakban egy **Long (Vételi)** pozíció kialakulását szemléltetjük.")
-
             st.code(r"""
       [3] CHoCH (Market Structure Shift)
              /|        
@@ -412,6 +392,7 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
                 * **$n$**: A napi kereskedési ciklus kezdete óta eltelt periódusok száma.
                 """)
 
+
         with ful5:
             st.subheader("🔴 Valós Idejű Piaci Figyelő")
             st.markdown("Az algoritmus a legutolsó letöltött gyertya alapján elemzi a jelenlegi piaci állapotot.")
@@ -433,11 +414,9 @@ if st.sidebar.button("🚀 Szimuláció Futtatása", type="primary"):
                 elif jel == -1:
                     st.error(f"**ELADÁS (Short)** szignál a piacon!\n\nZáróár: {ar:.2f} USD")
                 st.info("A folytatáshoz zárd be az ablakot a jobb felső X-szel.")
-
             utolso_jelzes = utolso_gyertya['jelzes']
             if 'ablak_megjelent' not in st.session_state:
                 st.session_state.ablak_megjelent = False
-
             st.markdown("### 🔔 Aktuális Szignál Állapot")
             if utolso_jelzes == 1:
                 st.success(f"Élő szignál: **VÉTEL (Long)** a legutolsó záróáron: {utolso_gyertya['Close']:.2f}")
